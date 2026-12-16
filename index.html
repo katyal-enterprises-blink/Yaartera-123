@@ -438,18 +438,18 @@ pending.innerText="Unable to load orders: "+error.message;
 
 /* CANCEL & DELETE: status update only; database trigger restores stock. */
 async function cancelOrder(id){
-if(!confirm("Cancel and remove this order from the Admin Dashboard? The customer will see CANCELLED status."))return;
+if(!confirm("CANCEL & DELETE this order? Stock will be restored by the existing database trigger, and the customer order status will become CANCELLED."))return;
 const msg=document.getElementById("adminMessage");
 msg.innerText="Cancelling order...";
 try{
 const {data,error}=await timeout(db.from("orders")
 .update({status:"cancelled"})
 .eq("id",id)
-.eq("status","pending")
+.ilike("status","pending")
 .select("id"));
 if(error)throw error;
 if(!data||!data.length)throw new Error("Order was already updated or could not be found.");
-msg.innerText="Order cancelled. Stock restoration is handled by the existing database trigger.";
+msg.innerText="Order cancelled. It is hidden from the Admin Dashboard; the customer order record remains with CANCELLED status. Stock restoration is handled by the existing database trigger.";
 await refreshAdmin();
 }catch(error){msg.innerText="Unable to cancel order: "+error.message;}
 }
