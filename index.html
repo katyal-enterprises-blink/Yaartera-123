@@ -558,6 +558,10 @@ pending.innerHTML="";
 completed.innerHTML="";
 
 for(const o of orders||[]){
+// Cancelled orders remain in the database for the customer website,
+// but are intentionally hidden from the Admin Dashboard.
+if(o.status==="cancelled")continue;
+
 const {data:items,error:itemError}=await timeout(
 db.from("order_items")
 .select("product_name,quantity,unit_price,line_total")
@@ -580,7 +584,8 @@ ${details}
 <b>Total: ${money(o.total_amount)}</b>
 <p class="small">${new Date(o.created_at).toLocaleString("en-IN")}</p>
 ${o.status==="pending"
-?`<button onclick="completeOrder(${Number(o.id)})">Mark Completed & Deduct Stock</button>`
+?`<button onclick="completeOrder(${Number(o.id)})">Mark Completed</button>
+<button class="danger" onclick="cancelOrder(${Number(o.id)})">Cancel Order</button>`
 :"<b>Completed</b>"}`;
 
 if(o.status==="pending")pending.appendChild(card);
@@ -595,8 +600,35 @@ pending.innerText="Unable to load orders: "+error.message;
 }
 }
 
+async function cancelOrder(id){
+if(!confirm("Cancel this order? It will disappear from the Admin Dashboard."))return;
+
+const msg=document.getElementById("adminMessage");
+msg.innerText="Cancelling order...";
+
+try{
+// Update status only. The existing database trigger handles stock restoration.
+// Do NOT add stock here and do NOT call cancel_order RPC.
+const {data,error}=await timeout(
+db.from("orders")
+.update({status:"cancelled"})
+.eq("id",id)
+.eq("status","pending")
+.select("id")
+);
+
+if(error)throw error;
+if(!data||!data.length)throw new Error("Order was already updated or could not be found.");
+
+msg.innerText="Order cancelled successfully.";
+await refreshAdmin();
+}catch(error){
+msg.innerText="Unable to cancel order: "+error.message;
+}
+}
+
 async function completeOrder(id){
-if(!confirm("Complete this order and deduct stock?"))return;
+if(!confirm("Mark this order as completed?"))return;
 
 const msg=document.getElementById("adminMessage");
 msg.innerText="Updating order...";
