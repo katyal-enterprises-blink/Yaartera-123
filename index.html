@@ -264,38 +264,24 @@ function getExistingCategory(input){
  return existing?(existing.category||"").trim():typed;
 }
 
+/* CORRECTED PRODUCT LOADING */
+
 async function loadProducts(){
  const box=document.getElementById("products");
  box.textContent="Loading products...";
+
  try{
   await verifyAdmin();
 
   const r=await db.rpc("admin_list_products");
   if(r.error) throw r.error;
 
-  allProducts=r.data||[];
-
-  /* Fetch gallery data separately; existing RPC remains unchanged */
-  const galleryResult=await db.from("products")
-   .select("id,image_url,image_urls");
-
-  if(galleryResult.error) throw galleryResult.error;
-
-  const galleryMap={};
-  (galleryResult.data||[]).forEach(p=>{
-   galleryMap[String(p.id)]=p;
-  });
-
-  allProducts=allProducts.map(p=>{
-   const gallery=galleryMap[String(p.id)]||{};
-   return {
-    ...p,
-    image_url:gallery.image_url||p.image_url,
-    image_urls:Array.isArray(gallery.image_urls)?
-     gallery.image_urls:
-     (gallery.image_url?[gallery.image_url]:[])
-   };
-  });
+  allProducts=(r.data||[]).map(p=>({
+   ...p,
+   image_urls:Array.isArray(p.image_urls)&&p.image_urls.length
+    ?p.image_urls
+    :(p.image_url?[p.image_url]:[])
+  }));
 
   updateCategorySuggestions();
   renderProducts();
@@ -420,7 +406,6 @@ async function saveProduct(){
 
   let imageUrls=[...currentImages];
 
-  /* Selecting new photos replaces the previous gallery */
   if(files.length){
    imageUrls=[];
 
