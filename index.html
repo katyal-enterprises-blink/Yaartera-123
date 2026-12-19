@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -18,29 +18,18 @@ button:disabled{opacity:.5}
 .secondary{background:#475569}
 .danger{background:#dc2626}
 .hidden{display:none!important}
-.product,.order{background:#334155;padding:13px;margin:12px 0;border-radius:9px}
+.product{background:#334155;padding:13px;margin:12px 0;border-radius:9px}
 .product img{width:100%;max-height:190px;object-fit:contain;background:white;border-radius:7px}
 .price{color:#4ade80}
 #message{text-align:center;margin:15px 0;overflow-wrap:anywhere}
 label{display:block;margin-top:10px;color:#cbd5e1}
-.order p,.product p{overflow-wrap:anywhere}
-.detail-panel{background:#0f172a;padding:15px;border-radius:9px;margin-top:12px;overflow-wrap:anywhere}
-.order-actions{display:flex;gap:8px;flex-wrap:wrap}
-.order-actions button{flex:1;min-width:120px}
+.product p{overflow-wrap:anywhere}
 hr{border:0;border-top:1px solid #475569;margin:22px 0}
-.invoice{background:white;color:#111;padding:20px;border-radius:8px;margin-top:15px}
-.invoice h2{color:#111}
-.invoice table{width:100%;border-collapse:collapse;margin:15px 0}
-.invoice th,.invoice td{border:1px solid #ccc;padding:8px;text-align:left}
 .nav-buttons{display:flex;gap:8px;flex-wrap:wrap}
 .nav-buttons button{flex:1;min-width:130px}
-.category-tag{display:inline-block;background:#475569;padding:5px 9px;border-radius:15px;margin:3px;font-size:13px}
 @media print{
  body{background:white;padding:0}
  body *{visibility:hidden}
- #invoiceArea,#invoiceArea *{visibility:visible}
- #invoiceArea{position:absolute;left:0;top:0;width:100%;background:white;color:black}
- .no-print{display:none!important}
 }
 </style>
 </head>
@@ -59,21 +48,24 @@ hr{border:0;border-top:1px solid #475569;margin:22px 0}
 
 <div id="productsPage">
 <h3>Admin Dashboard - Products</h3>
+
 <div class="nav-buttons">
-<button class="secondary" onclick="openOrdersPage()">MANAGE CUSTOMER ORDERS</button>
 <button class="danger" onclick="logout()">LOGOUT</button>
 </div>
 
 <hr>
 <h3 id="formTitle">Add Product</h3>
+
 <input id="productName" placeholder="Product Name *">
 <input id="barcode" placeholder="EAN / Barcode (Optional)">
 <input id="category" list="categoryOptions" placeholder="Category">
 <datalist id="categoryOptions"></datalist>
+
 <input id="mrp" type="number" step="0.01" min="0" placeholder="MRP">
 <input id="sellingPrice" type="number" step="0.01" min="0" placeholder="Selling Price">
 <input id="purchasePrice" type="number" step="0.01" min="0" placeholder="Purchase Price">
 <input id="stock" type="number" step="1" min="0" placeholder="Stock Quantity">
+
 <textarea id="description" placeholder="Product Description"></textarea>
 
 <label>Product Photos (Select up to 5 photos)</label>
@@ -81,11 +73,13 @@ hr{border:0;border-top:1px solid #475569;margin:22px 0}
 <p id="photoInfo">You can select up to 5 photos.</p>
 
 <p id="profit" class="price">Profit: ₹0.00</p>
+
 <button id="saveButton" onclick="saveProduct()">SAVE PRODUCT</button>
 <button class="secondary hidden" id="cancelButton" onclick="resetForm()">CANCEL EDIT</button>
 
 <hr>
 <h3>All Products</h3>
+
 <input id="productSearch" type="search" placeholder="Search by Product Name or Barcode" oninput="renderProducts()">
 
 <label>Filter Products by Category</label>
@@ -94,26 +88,8 @@ hr{border:0;border-top:1px solid #475569;margin:22px 0}
 </select>
 
 <button class="secondary" onclick="loadProducts()">REFRESH PRODUCTS</button>
+
 <div id="products"></div>
-</div>
-
-<div id="ordersPage" class="hidden">
-<h3>Customer Orders</h3>
-<div class="nav-buttons">
-<button class="secondary" onclick="backToProducts()">BACK TO DASHBOARD</button>
-<button class="danger" onclick="logout()">LOGOUT</button>
-</div>
-
-<hr>
-<h3>Category-wise Orders</h3>
-<label>Filter Orders by Product Category</label>
-<select id="orderCategoryFilter" onchange="renderOrders()">
-<option value="ALL">ALL CATEGORIES</option>
-</select>
-<button class="secondary" onclick="loadOrders()">REFRESH ORDERS</button>
-<div id="orders"></div>
-<div id="orderDetails"></div>
-<div id="invoiceArea"></div>
 </div>
 
 </div>
@@ -129,11 +105,6 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let editingId=null;
 let currentImages=[];
 let allProducts=[];
-let allOrders=[];
-let allOrderItems=[];
-let productCategoryMap={};
-let selectedOrder=null;
-let selectedOrderItems=[];
 
 function msg(t){document.getElementById("message").textContent=t}
 function val(id){return document.getElementById(id).value.trim()}
@@ -163,6 +134,7 @@ function calculateProfit(){
  const pp=Number(val("purchasePrice")||0);
  document.getElementById("profit").textContent="Profit: ₹"+money(sp-pp);
 }
+
 document.getElementById("sellingPrice").addEventListener("input",calculateProfit);
 document.getElementById("purchasePrice").addEventListener("input",calculateProfit);
 
@@ -176,60 +148,49 @@ async function login(){
  const b=document.getElementById("loginButton");
  b.disabled=true;
  msg("Logging in...");
+
  try{
   const r=await db.auth.signInWithPassword({
    email:val("email"),
    password:document.getElementById("password").value
   });
+
   if(r.error) throw r.error;
+
   await verifyAdmin();
   showDashboard();
+
  }catch(e){
   await db.auth.signOut();
   msg("Login failed: "+e.message);
- }finally{b.disabled=false}
+ }finally{
+  b.disabled=false;
+ }
 }
 
 function showDashboard(){
  document.getElementById("login").classList.add("hidden");
  document.getElementById("dashboard").classList.remove("hidden");
  document.getElementById("productsPage").classList.remove("hidden");
- document.getElementById("ordersPage").classList.add("hidden");
+
  msg("Admin verified successfully.");
  loadProducts();
 }
 
-function openOrdersPage(){
- document.getElementById("productsPage").classList.add("hidden");
- document.getElementById("ordersPage").classList.remove("hidden");
- loadOrders();
- window.scrollTo(0,0);
-}
-
-function backToProducts(){
- document.getElementById("ordersPage").classList.add("hidden");
- document.getElementById("productsPage").classList.remove("hidden");
- window.scrollTo(0,0);
-}
-
 async function logout(){
  await db.auth.signOut();
+
  document.getElementById("dashboard").classList.add("hidden");
  document.getElementById("login").classList.remove("hidden");
+
  allProducts=[];
- allOrders=[];
- allOrderItems=[];
- productCategoryMap={};
+
  document.getElementById("products").innerHTML="";
- document.getElementById("orders").innerHTML="";
- document.getElementById("orderDetails").innerHTML="";
- document.getElementById("invoiceArea").innerHTML="";
  document.getElementById("productSearch").value="";
  document.getElementById("productCategoryFilter").value="ALL";
- document.getElementById("orderCategoryFilter").value="ALL";
- document.getElementById("productsPage").classList.remove("hidden");
- document.getElementById("ordersPage").classList.add("hidden");
+
  resetForm();
+
  msg("Logged out successfully.");
 }
 
@@ -264,7 +225,7 @@ function getExistingCategory(input){
  return existing?(existing.category||"").trim():typed;
 }
 
-/* CORRECTED PRODUCT LOADING */
+/* PRODUCT LOADING */
 
 async function loadProducts(){
  const box=document.getElementById("products");
@@ -295,6 +256,7 @@ function renderProducts(){
  const box=document.getElementById("products");
  const q=val("productSearch").toLowerCase();
  const category=document.getElementById("productCategoryFilter").value;
+
  box.innerHTML="";
 
  const rows=allProducts.filter(p=>{
@@ -518,6 +480,7 @@ async function deleteProduct(id){
 
  try{
   await verifyAdmin();
+
   const r=await db.rpc("admin_delete_product",{p_product_id:String(id)});
   if(r.error) throw r.error;
 
@@ -527,286 +490,6 @@ async function deleteProduct(id){
  }catch(e){
   msg("Delete failed: "+e.message);
  }
-}
-
-/* ORDERS - EXISTING LOGIC PRESERVED */
-
-function getOrderCategories(orderId){
- const names=allOrderItems
-  .filter(i=>String(i.order_id)===String(orderId))
-  .map(i=>productCategoryMap[String(i.product_id)]||"Uncategorised");
-
- return [...new Set(names)];
-}
-
-async function loadOrders(){
- const box=document.getElementById("orders");
- box.textContent="Loading orders...";
- document.getElementById("orderDetails").innerHTML="";
- document.getElementById("invoiceArea").innerHTML="";
- selectedOrder=null;
- selectedOrderItems=[];
-
- try{
-  await verifyAdmin();
-
-  const ordersResult=await db.from("orders")
-   .select("id,order_number,customer_name,whatsapp_number,delivery_address,total_amount,status,created_at")
-   .order("created_at",{ascending:false});
-
-  if(ordersResult.error) throw ordersResult.error;
-  allOrders=ordersResult.data||[];
-
-  const itemsResult=await db.from("order_items")
-   .select("id,order_id,product_id,product_name,quantity,unit_price,line_total");
-
-  if(itemsResult.error) throw itemsResult.error;
-  allOrderItems=itemsResult.data||[];
-
-  const productsResult=await db.from("products").select("id,category");
-  if(productsResult.error) throw productsResult.error;
-
-  productCategoryMap={};
-  (productsResult.data||[]).forEach(p=>{
-   productCategoryMap[String(p.id)]=(p.category||"").trim()||"Uncategorised";
-  });
-
-  updateOrderCategoryFilter();
-  renderOrders();
-
- }catch(e){
-  box.textContent="Unable to load orders: "+e.message;
- }
-}
-
-function updateOrderCategoryFilter(){
- const select=document.getElementById("orderCategoryFilter");
- const previous=select.value||"ALL";
-
- const categories=[...new Set(
-  allOrderItems.map(i=>productCategoryMap[String(i.product_id)]||"Uncategorised")
- )].sort((a,b)=>a.localeCompare(b));
-
- select.innerHTML='<option value="ALL">ALL CATEGORIES</option>'+
-  categories.map(c=>`<option value="${safe(c)}">${safe(c)}</option>`).join("");
-
- if(categories.includes(previous)) select.value=previous;
- else select.value="ALL";
-}
-
-function renderOrders(){
- const box=document.getElementById("orders");
- const filter=document.getElementById("orderCategoryFilter").value;
- box.innerHTML="";
-
- let rows=allOrders.filter(o=>{
-  if(filter==="ALL") return true;
-  return getOrderCategories(o.id).includes(filter);
- });
-
- if(!rows.length){
-  box.textContent="No orders found in this category.";
-  return;
- }
-
- rows.forEach(o=>{
-  const div=document.createElement("div");
-  div.className="order";
-
-  const title=document.createElement("h3");
-  title.textContent=o.order_number;
-  div.appendChild(title);
-
-  const categories=getOrderCategories(o.id);
-  const categoryLine=document.createElement("p");
-  categoryLine.innerHTML="<b>Categories:</b> "+
-   (categories.length?categories.map(c=>`<span class="category-tag">${safe(c)}</span>`).join(" "):"Uncategorised");
-  div.appendChild(categoryLine);
-
-  const details=[
-   "Customer: "+o.customer_name,
-   "Mobile: "+o.whatsapp_number,
-   "Total: ₹"+money(o.total_amount),
-   "Status: "+o.status,
-   "Date: "+new Date(o.created_at).toLocaleString("en-IN")
-  ];
-
-  details.forEach(t=>{
-   const p=document.createElement("p");
-   p.textContent=t;
-   div.appendChild(p);
-  });
-
-  const actions=document.createElement("div");
-  actions.className="order-actions";
-
-  const view=document.createElement("button");
-  view.textContent="VIEW DETAILS";
-  view.onclick=()=>viewOrder(o.id);
-  actions.appendChild(view);
-
-  const invoice=document.createElement("button");
-  invoice.textContent="VIEW INVOICE";
-  invoice.className="secondary";
-  invoice.onclick=()=>viewOrder(o.id,true);
-  actions.appendChild(invoice);
-
-  const del=document.createElement("button");
-  del.textContent="DELETE ORDER";
-  del.className="danger";
-  del.onclick=()=>deleteOrder(o.id);
-  actions.appendChild(del);
-
-  div.appendChild(actions);
-  box.appendChild(div);
- });
-}
-
-async function viewOrder(orderId,showInvoice=false){
- const box=document.getElementById("orderDetails");
- const invoiceBox=document.getElementById("invoiceArea");
- box.textContent="Loading order details...";
- invoiceBox.innerHTML="";
-
- try{
-  await verifyAdmin();
-
-  const order=allOrders.find(o=>String(o.id)===String(orderId));
-  if(!order) throw new Error("Order not found.");
-
-  const r=await db.from("order_items")
-   .select("id,order_id,product_id,product_name,quantity,unit_price,line_total")
-   .eq("order_id",orderId);
-
-  if(r.error) throw r.error;
-
-  const items=r.data||[];
-  selectedOrder=order;
-  selectedOrderItems=items;
-
-  box.innerHTML=`
-   <div class="detail-panel">
-    <h3>Order Details</h3>
-    <p><b>Order:</b> ${safe(order.order_number)}</p>
-    <p><b>Customer:</b> ${safe(order.customer_name)}</p>
-    <p><b>Mobile:</b> ${safe(order.whatsapp_number)}</p>
-    <p><b>Address:</b> ${safe(order.delivery_address||"Not available")}</p>
-    <p><b>Date:</b> ${safe(new Date(order.created_at).toLocaleString("en-IN"))}</p>
-    <h3>Items</h3>
-    ${items.map(i=>`
-     <p>${safe(i.product_name)}
-     <br><b>Category:</b> ${safe(productCategoryMap[String(i.product_id)]||"Uncategorised")}
-     — Qty: ${Number(i.quantity)}
-     — ₹${money(i.unit_price)} each
-     — Total: ₹${money(i.line_total)}</p>
-    `).join("")}
-    <h3 class="price">Grand Total: ₹${money(order.total_amount)}</h3>
-    <label>Update Order Status</label>
-    <select id="statusSelect">
-     ${["pending","confirmed","processing","shipped","delivered","cancelled"].map(s=>
-      `<option value="${s}" ${order.status===s?"selected":""}>${s.toUpperCase()}</option>`
-     ).join("")}
-    </select>
-    <button onclick="updateOrderStatus(${Number(order.id)})">UPDATE STATUS</button>
-    <button class="secondary" onclick="makeInvoice(${Number(order.id)})">GENERATE INVOICE</button>
-    <button class="danger" onclick="deleteOrder(${Number(order.id)})">DELETE THIS ORDER</button>
-   </div>
-  `;
-
-  if(showInvoice) makeInvoice(orderId);
-
- }catch(e){
-  box.textContent="Error: "+e.message;
- }
-}
-
-async function updateOrderStatus(orderId){
- try{
-  await verifyAdmin();
-
-  const status=document.getElementById("statusSelect").value;
-
-  const r=await db.from("orders")
-   .update({status:status,updated_at:new Date().toISOString()})
-   .eq("id",orderId);
-
-  if(r.error) throw r.error;
-
-  msg("Order status updated successfully.");
-  await loadOrders();
-  await viewOrder(orderId);
-
- }catch(e){
-  msg("Status update failed: "+e.message);
- }
-}
-
-async function deleteOrder(orderId){
- const order=allOrders.find(o=>String(o.id)===String(orderId));
- if(!order) return;
-
- const confirmed=confirm(
-  "Permanently delete order "+order.order_number+
-  "?\n\nThis cannot be undone. Stock will NOT be restored."
- );
-
- if(!confirmed) return;
-
- try{
-  await verifyAdmin();
-  const r=await db.rpc("delete_customer_order",{p_order_id:orderId});
-  if(r.error) throw r.error;
-
-  document.getElementById("orderDetails").innerHTML="";
-  document.getElementById("invoiceArea").innerHTML="";
-  selectedOrder=null;
-  selectedOrderItems=[];
-
-  msg("Order deleted successfully. Stock was not restored.");
-  await loadOrders();
-
- }catch(e){
-  msg("Delete failed: "+e.message);
- }
-}
-
-function makeInvoice(orderId){
- const order=allOrders.find(o=>String(o.id)===String(orderId));
- if(!order) return;
-
- const items=selectedOrderItems;
-
- const rows=items.map(i=>`
-  <tr>
-   <td>${safe(i.product_name)}</td>
-   <td>${Number(i.quantity)}</td>
-   <td>₹${money(i.unit_price)}</td>
-   <td>₹${money(i.line_total)}</td>
-  </tr>
- `).join("");
-
- document.getElementById("invoiceArea").innerHTML=`
-  <div class="invoice" id="invoicePrint">
-   <h2>KATYAL ENTERPRISES</h2>
-   <h3>ORDER INVOICE</h3>
-   <p><b>Invoice Number:</b> ${safe(order.order_number)}</p>
-   <p><b>Date:</b> ${safe(new Date(order.created_at).toLocaleString("en-IN"))}</p>
-   <hr>
-   <h3>Customer Details</h3>
-   <p><b>Name:</b> ${safe(order.customer_name)}</p>
-   <p><b>Mobile:</b> ${safe(order.whatsapp_number)}</p>
-   <p><b>Address:</b> ${safe(order.delivery_address||"")}</p>
-   <table>
-    <thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead>
-    <tbody>${rows}</tbody>
-   </table>
-   <h3>Grand Total: ₹${money(order.total_amount)}</h3>
-   <p>Thank you for shopping with us!</p>
-  </div>
-  <button class="no-print" onclick="window.print()">PRINT / SAVE INVOICE</button>
- `;
-
- document.getElementById("invoiceArea").scrollIntoView({behavior:"smooth"});
 }
 
 async function initialize(){
