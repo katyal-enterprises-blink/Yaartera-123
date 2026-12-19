@@ -514,14 +514,14 @@ function resetForm(){
 }
 
 async function deleteProduct(id){
- if(!confirm("Are you sure you want to delete this product?")) return;
+ if(!confirm("Are you sure you want to permanently delete this product? Its details will also be removed from previous orders. This cannot be undone.")) return;
 
  try{
   await verifyAdmin();
-  const r=await db.from("products").delete().eq("id",id);
+  const r=await db.rpc("admin_delete_product",{p_product_id:String(id)});
   if(r.error) throw r.error;
 
-  msg("Product deleted successfully.");
+  msg("Product permanently deleted successfully.");
   await loadProducts();
 
  }catch(e){
